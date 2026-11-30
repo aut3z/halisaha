@@ -19,6 +19,8 @@
     --chip: #2a2a2a;
     --danger: #ef4444;
     --accent: #e6ff3d;
+    --teamA: #3b82f6;
+    --teamB: #f97316;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -52,7 +54,7 @@
   .meta .pill.ghost { background: transparent; color: var(--muted); font-weight: 500; }
   .meta .pill.ghost:hover, .meta a.pill:hover { border-color: #444; }
 
-  .add { display: flex; justify-content: center; gap: 8px; margin-bottom: 24px; }
+  .add { display: flex; justify-content: center; gap: 8px; margin-bottom: 20px; }
   .add input {
     width: min(348px, 100%); flex: 0 1 348px;
     background: #1f1f1f; border: 1px solid var(--border); color: var(--text);
@@ -68,8 +70,20 @@
   .add button:disabled { cursor: default; }
   .add button svg { width: 16px; height: 16px; }
 
-  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
-  @media (max-width: 860px) { .board { grid-template-columns: 1fr; } }
+  .swap-banner {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    background: rgba(230, 255, 61, 0.1); border: 1px solid rgba(230, 255, 61, 0.4);
+    color: var(--accent); border-radius: 10px; padding: 10px 14px;
+    margin: 0 auto 18px; max-width: 520px; font-size: 13px; font-weight: 600;
+  }
+  .swap-banner[hidden] { display: none; }
+  .swap-banner button {
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    color: var(--text); border-radius: 6px; padding: 4px 10px; font-size: 12px;
+  }
+
+  .board { display: grid; grid-template-columns: 0.85fr 1.1fr 1.1fr; gap: 16px; align-items: start; }
+  @media (max-width: 960px) { .board { grid-template-columns: 1fr; } }
 
   .col { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
   .col-head {
@@ -80,14 +94,19 @@
   .col-head.empty { color: var(--faint); }
   .col-head svg { width: 16px; height: 16px; color: var(--muted); }
   .count { background: var(--chip); color: var(--muted); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
+  .form-badge {
+    margin-left: auto; background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    color: var(--accent); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+  }
   .col-head .clear {
     margin-left: auto; display: inline-flex; align-items: center; gap: 4px;
     background: none; border: 0; color: var(--danger); font-size: 12px; font-weight: 500;
   }
   .col-head .clear svg { width: 12px; height: 12px; color: var(--danger); }
 
+  /* Atanmamış listesi */
   .list { padding: 12px; display: flex; flex-direction: column; gap: 9px; min-height: 120px; }
-  .board.has-players .list { min-height: 420px; }
+  .board.has-players .list { min-height: 460px; }
   .dropzone {
     flex: 1; display: flex; align-items: center; justify-content: center; text-align: center;
     border: 1px dashed #333; border-radius: 10px; color: var(--muted); font-size: 13px; padding: 24px;
@@ -97,19 +116,121 @@
 
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
   .card.dragging { opacity: 0.4; }
-  .card-top { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: grab; font-weight: 600; font-size: 15px; }
+  .card-top { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: grab; font-weight: 600; font-size: 14px; }
   .card-top:active { cursor: grabbing; }
   .card-top .grip { color: var(--faint); }
   .card-top .name { overflow-wrap: anywhere; }
   .actions { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--border-soft); }
   .actions button {
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-    background: none; border: 0; padding: 10px 4px; font-size: 12px; font-weight: 600;
+    background: none; border: 0; padding: 9px 4px; font-size: 12px; font-weight: 600;
   }
   .actions button + button { border-left: 1px solid var(--border-soft); }
   .actions button:hover { background: rgba(255,255,255,0.04); }
   .actions svg { width: 12px; height: 12px; }
   .actions .del { color: var(--danger); font-weight: 500; }
+
+  /* Saha (Formation) görünümü */
+  .pitch-wrap { padding: 12px; }
+  .pitch {
+    position: relative;
+    width: 100%;
+    height: 460px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background:
+      repeating-linear-gradient(
+        180deg,
+        rgba(255,255,255,0.025) 0px,
+        rgba(255,255,255,0.025) 46px,
+        transparent 46px,
+        transparent 92px
+      ),
+      linear-gradient(180deg, #133621 0%, #0f2a19 100%);
+    overflow: hidden;
+    transition: box-shadow 0.15s;
+  }
+  .pitch.over { box-shadow: inset 0 0 0 2px var(--accent); }
+
+  /* Saha çizgileri */
+  .pitch-lines {
+    position: absolute; inset: 10px; pointer-events: none;
+    border: 1px solid rgba(255,255,255,0.16); border-radius: 6px;
+  }
+  .pitch-lines::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 50%;
+    border-top: 1px solid rgba(255,255,255,0.16);
+  }
+  .pitch-lines::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 72px; height: 72px; transform: translate(-50%, -50%);
+    border: 1px solid rgba(255,255,255,0.16); border-radius: 50%;
+  }
+  .box-top, .box-bot {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    width: 52%; height: 64px; border: 1px solid rgba(255,255,255,0.16);
+    pointer-events: none;
+  }
+  .box-top { top: 10px; border-top: 0; }
+  .box-bot { bottom: 10px; border-bottom: 0; }
+
+  .pitch-empty {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 24px; color: rgba(255,255,255,0.55); font-size: 13px;
+    pointer-events: none;
+  }
+
+  /* Oyuncu ikonu */
+  .p-node {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    background: none; border: 0; padding: 4px;
+    cursor: pointer; z-index: 2; max-width: 104px;
+    transition: transform 0.15s;
+  }
+  .p-node:hover { transform: translate(-50%, -50%) scale(1.06); z-index: 4; }
+  .p-node.dragging { opacity: 0.4; }
+  .p-dot {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.02em;
+    color: #fff; border: 2px solid rgba(255,255,255,0.85);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+  }
+  .p-node.team-A .p-dot { background: var(--teamA); }
+  .p-node.team-B .p-dot { background: var(--teamB); }
+  .p-node.is-gk .p-dot { background: #eab308; color: #111; border-color: #fff; }
+
+  .p-label {
+    background: rgba(13, 13, 13, 0.85); border: 1px solid rgba(255,255,255,0.15);
+    color: var(--text); font-size: 11.5px; font-weight: 600;
+    padding: 2px 7px; border-radius: 6px;
+    max-width: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Yer değiştirme modu vurguları */
+  .p-node.swap-src .p-dot {
+    box-shadow: 0 0 0 4px var(--accent), 0 4px 14px rgba(0,0,0,0.6);
+    border-color: var(--accent);
+  }
+  .p-node.swap-target .p-dot {
+    outline: 2px dashed var(--accent);
+    outline-offset: 3px;
+  }
+
+  /* 8'den fazla oyuncu olursa yedek şeridi */
+  .bench {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  }
+  .bench-title { font-size: 11px; color: var(--muted); font-weight: 600; margin-right: 4px; }
+  .bench-chip {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 10px; font-size: 12px; font-weight: 600;
+  }
+  .bench-chip.swap-src { border-color: var(--accent); color: var(--accent); }
+  .bench-chip.swap-target { border-style: dashed; border-color: var(--accent); }
 
   .msg { text-align: center; color: var(--danger); margin: -12px 0 16px; font-size: 13px; }
 
@@ -117,8 +238,8 @@
     background: var(--panel); color: var(--text); border: 1px solid var(--border);
     border-radius: 14px; padding: 20px; width: min(380px, calc(100vw - 32px));
   }
-  dialog::backdrop { background: rgba(0,0,0,0.6); }
-  dialog h2 { margin: 0 0 16px; font-size: 17px; }
+  dialog::backdrop { background: rgba(0,0,0,0.65); }
+  dialog h2 { margin: 0 0 14px; font-size: 17px; }
   dialog label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
   dialog input {
     width: 100%; background: #1f1f1f; border: 1px solid var(--border); color: var(--text);
@@ -128,6 +249,25 @@
   dialog .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
   dialog .btns button { border: 1px solid var(--border); background: var(--chip); border-radius: 8px; padding: 8px 14px; font-weight: 600; }
   dialog .btns .primary { background: var(--text); color: #111; border-color: var(--text); }
+
+  /* Oyuncu işlem menüsü */
+  .p-menu-sub { font-size: 12px; color: var(--muted); margin: -8px 0 16px; }
+  .p-menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .p-menu-grid button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 10px; font-weight: 600; font-size: 13px;
+  }
+  .p-menu-grid button:hover { background: #2c2c2c; }
+  .p-menu-grid .swap-btn {
+    grid-column: 1 / -1; background: rgba(230, 255, 61, 0.12);
+    border-color: rgba(230, 255, 61, 0.45); color: var(--accent);
+  }
+  .p-menu-grid .del-btn { color: var(--danger); border-color: rgba(239, 68, 68, 0.35); }
+  .p-menu-close {
+    width: 100%; margin-top: 10px; background: transparent; border: 0;
+    color: var(--muted); padding: 8px; font-size: 13px;
+  }
 </style>
 </head>
 <body>
@@ -146,6 +286,11 @@
     <input id="nameInput" placeholder="Oyuncu adı..." maxlength="40" />
     <button id="addBtn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>Ekle</button>
   </form>
+
+  <div class="swap-banner" id="swapBanner" hidden>
+    <span id="swapText"></span>
+    <button id="cancelSwap">İptal</button>
+  </div>
 
   <p class="msg" id="msg" hidden></p>
   <main class="board" id="board"></main>
@@ -169,6 +314,18 @@
   </form>
 </dialog>
 
+<dialog id="playerDlg">
+  <h2 id="pmName"></h2>
+  <p class="p-menu-sub" id="pmSub"></p>
+  <div class="p-menu-grid">
+    <button class="swap-btn" id="pmSwap">⇄ Yer Değiştir</button>
+    <button id="pmOther"></button>
+    <button id="pmRemove">← Çıkar</button>
+    <button class="del-btn" id="pmDel" style="grid-column: 1 / -1;">Sil</button>
+  </div>
+  <button class="p-menu-close" id="pmClose">Vazgeç</button>
+</dialog>
+
 <script>
 (function () {
   const ICON = {
@@ -178,14 +335,63 @@
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg>'
   };
+
   const COLS = [
     { id: 'none', title: 'Atanmamış' },
     { id: 'A', title: 'Takım A' },
     { id: 'B', title: 'Takım B' }
   ];
 
+  // Diziliş koordinatları (x%, y%) — Kale altta
+  const FORMATIONS = {
+    6: {
+      label: '1-3-2',
+      slots: [
+        { pos: 'KL',  x: 50, y: 88, gk: true },
+        { pos: 'SLB', x: 18, y: 61 },
+        { pos: 'STP', x: 50, y: 65 },
+        { pos: 'SĞB', x: 82, y: 61 },
+        { pos: 'SLF', x: 33, y: 27 },
+        { pos: 'SĞF', x: 67, y: 27 }
+      ]
+    },
+    7: {
+      label: '1-3-3',
+      slots: [
+        { pos: 'KL',  x: 50, y: 88, gk: true },
+        { pos: 'SLB', x: 18, y: 61 },
+        { pos: 'STP', x: 50, y: 65 },
+        { pos: 'SĞB', x: 82, y: 61 },
+        { pos: 'SLK', x: 18, y: 28 },
+        { pos: 'FV',  x: 50, y: 21 },
+        { pos: 'SĞK', x: 82, y: 28 }
+      ]
+    },
+    8: {
+      label: '1-3-3-1',
+      slots: [
+        { pos: 'KL',  x: 50, y: 89, gk: true },
+        { pos: 'SLB', x: 18, y: 67 },
+        { pos: 'STP', x: 50, y: 70 },
+        { pos: 'SĞB', x: 82, y: 67 },
+        { pos: 'SLK', x: 18, y: 42 },
+        { pos: 'OS',  x: 50, y: 45 },
+        { pos: 'SĞK', x: 82, y: 42 },
+        { pos: 'FV',  x: 50, y: 17 }
+      ]
+    }
+  };
+
+  function getFormation(count) {
+    if (count >= 8) return FORMATIONS[8];
+    if (count === 7) return FORMATIONS[7];
+    return FORMATIONS[6];
+  }
+
   let state = { players: [], start: '21:00', end: '22:00', loc: 'https://maps.google.com', max: 16 };
   let loaded = false, busy = 0, lastJson = '';
+  let swapSourceId = null; // Yer değiştirme modundaki oyuncu ID
+  let activePlayerId = null; // Menüde açık olan oyuncu ID
 
   const $ = id => document.getElementById(id);
   const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -201,9 +407,11 @@
     if (j === lastJson) return;
     lastJson = j;
     state = data;
+    if (swapSourceId && !state.players.some(p => p.id === swapSourceId)) swapSourceId = null;
     render();
   }
-  // --- Veritabanı (Upstash Redis). Bu anahtar SADECE halisaha:* listesine erişebilir. ---
+
+  // --- Veritabanı (Upstash Redis) ---
   const DB_URL = 'https://generous-platypus-151340.upstash.io';
   const DB_TOKEN = 'gwAAAAAAAk8sAAIIQHAxaGFsaXNhaGEJiNCgSUAge82_IJUo3CQrxEhrUlNLrWgCi6JbqfHtzY38aLZCmTJ8k7r2OLtGI4kI28ONadBvBLhHAhTrdaMp';
   const P = 'halisaha:players', S = 'halisaha:settings';
@@ -251,6 +459,18 @@
         p.team = b.team; p.ts = Date.now();
         await redis([['HSET', P, p.id, JSON.stringify(p)]]);
       }
+    } else if (b.action === 'swap') {
+      const [raw1, raw2] = await redis([['HGET', P, String(b.id1)], ['HGET', P, String(b.id2)]]);
+      if (raw1 && raw2) {
+        const p1 = JSON.parse(raw1), p2 = JSON.parse(raw2);
+        const tmp = p1.ts;
+        p1.ts = p2.ts;
+        p2.ts = tmp === p1.ts ? tmp + 1 : tmp;
+        await redis([
+          ['HSET', P, p1.id, JSON.stringify(p1)],
+          ['HSET', P, p2.id, JSON.stringify(p2)]
+        ]);
+      }
     } else if (b.action === 'remove') {
       await redis([['HDEL', P, String(b.id)]]);
     } else if (b.action === 'clear') {
@@ -283,18 +503,46 @@
   function move(id, team) {
     const p = state.players.find(x => x.id === id);
     if (!p || p.team === team) return;
-    p.team = team; p.ts = Date.now(); render(); // anında göster
+    p.team = team; p.ts = Date.now();
+    swapSourceId = null;
+    render();
     api({ action: 'move', id, team });
   }
+
+  function swapPlayers(id1, id2) {
+    if (id1 === id2) return;
+    const p1 = state.players.find(x => x.id === id1);
+    const p2 = state.players.find(x => x.id === id2);
+    if (!p1 || !p2 || p1.team !== p2.team) return;
+    const tmp = p1.ts;
+    p1.ts = p2.ts;
+    p2.ts = tmp === p1.ts ? tmp + 1 : tmp;
+    swapSourceId = null;
+    render();
+    api({ action: 'swap', id1, id2 });
+  }
+
   function remove(id) {
-    state.players = state.players.filter(x => x.id !== id); render();
+    state.players = state.players.filter(x => x.id !== id);
+    if (swapSourceId === id) swapSourceId = null;
+    render();
     api({ action: 'remove', id });
   }
 
-  function actionsFor(team) {
-    if (team === 'none') return [['A', 'Takım A', ICON.arrow], ['B', 'Takım B', ICON.arrow]];
-    if (team === 'A') return [['none', 'Çıkar', ICON.back], ['B', 'Takım B', ICON.arrow]];
-    return [['none', 'Çıkar', ICON.back], ['A', 'Takım A', ICON.arrow]];
+  function openPlayerMenu(id, posLabel) {
+    const p = state.players.find(x => x.id === id);
+    if (!p) return;
+    activePlayerId = id;
+    const otherTeam = p.team === 'A' ? 'B' : 'A';
+    $('pmName').textContent = p.name;
+    $('pmSub').textContent = `Takım ${p.team} · ${posLabel}`;
+    $('pmOther').textContent = `→ Takım ${otherTeam}`;
+    $('pmOther').dataset.target = otherTeam;
+    const teamCount = state.players.filter(x => x.team === p.team).length;
+    $('pmSwap').disabled = teamCount < 2;
+    $('pmSwap').style.opacity = teamCount < 2 ? '0.45' : '1';
+    const dlg = $('playerDlg');
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
 
   function render() {
@@ -304,27 +552,95 @@
     $('locPill').href = state.loc || '#';
     $('addBtn').disabled = !$('nameInput').value.trim();
 
+    // Yer değiştirme üst çubuğu
+    const swapBanner = $('swapBanner');
+    const swapSrc = swapSourceId ? state.players.find(p => p.id === swapSourceId) : null;
+    if (swapSrc) {
+      swapBanner.hidden = false;
+      $('swapText').textContent = `"${swapSrc.name}" ile yer değiştirmek istediğin Takım ${swapSrc.team} oyuncusuna tıkla`;
+    } else {
+      swapBanner.hidden = true;
+    }
+
     const board = $('board');
     board.classList.toggle('has-players', state.players.length > 0);
     const sorted = state.players.slice().sort((a, b) => a.ts - b.ts);
+
     board.innerHTML = COLS.map(col => {
       const list = sorted.filter(p => p.team === col.id);
-      const head = `<div class="col-head${list.length ? '' : (col.id === 'none' ? '' : ' empty')}">${ICON.users}<span>${col.title}</span><span class="count">${list.length} oyuncu</span>${col.id === 'none' && list.length ? `<button class="clear" data-clear>${ICON.trash}Temizle</button>` : ''}</div>`;
-      const cards = list.map(p => `
-        <div class="card" draggable="true" data-id="${p.id}">
-          <div class="card-top"><span class="grip">${ICON.grip}</span><span class="name">${esc(p.name)}</span></div>
-          <div class="actions">
-            ${actionsFor(col.id).map(([t, label, ic]) => `<button data-move="${t}" data-id="${p.id}">${ic}${label}</button>`).join('')}
-            <button class="del" data-del="${p.id}">${ICON.trash}Sil</button>
+
+      // Atanmamış sütunu (liste görünümü)
+      if (col.id === 'none') {
+        const head = `<div class="col-head">${ICON.users}<span>${col.title}</span><span class="count">${list.length} oyuncu</span>${list.length ? `<button class="clear" data-clear>${ICON.trash}Temizle</button>` : ''}</div>`;
+        const cards = list.map(p => `
+          <div class="card" draggable="true" data-id="${p.id}">
+            <div class="card-top"><span class="grip">${ICON.grip}</span><span class="name">${esc(p.name)}</span></div>
+            <div class="actions">
+              <button data-move="A" data-id="${p.id}">${ICON.arrow}Takım A</button>
+              <button data-move="B" data-id="${p.id}">${ICON.arrow}Takım B</button>
+              <button class="del" data-del="${p.id}">${ICON.trash}Sil</button>
+            </div>
+          </div>`).join('');
+        const empty = !loaded ? '<div class="dropzone">Yükleniyor...</div>' : '<div class="dropzone">Oyuncu ekleyin</div>';
+        return `<section class="col">${head}<div class="list" data-team="none">${cards || empty}</div></section>`;
+      }
+
+      // Takım A ve Takım B (Diziliş / Saha görünümü)
+      const form = getFormation(list.length);
+      const head = `<div class="col-head${list.length ? '' : ' empty'}">${ICON.users}<span>${col.title}</span><span class="count">${list.length} oyuncu</span>${list.length ? `<span class="form-badge">${form.label}</span>` : ''}</div>`;
+
+      const onPitch = list.slice(0, form.slots.length);
+      const bench = list.slice(form.slots.length);
+
+      const nodes = onPitch.map((p, i) => {
+        const slot = form.slots[i];
+        const isSrc = swapSourceId === p.id;
+        const isTarget = swapSrc && swapSrc.team === col.id && !isSrc;
+        const cls = [
+          'p-node',
+          'team-' + col.id,
+          slot.gk ? 'is-gk' : '',
+          isSrc ? 'swap-src' : '',
+          isTarget ? 'swap-target' : ''
+        ].filter(Boolean).join(' ');
+        return `
+          <button type="button" class="${cls}" draggable="true" data-player="${p.id}" data-pos="${slot.pos}" style="left:${slot.x}%;top:${slot.y}%">
+            <span class="p-dot">${slot.pos}</span>
+            <span class="p-label">${esc(p.name)}</span>
+          </button>`;
+      }).join('');
+
+      const empty = !loaded
+        ? '<div class="pitch-empty">Yükleniyor...</div>'
+        : list.length === 0 ? '<div class="pitch-empty">Oyuncu sürükleyin veya gönderin</div>' : '';
+
+      const benchHtml = bench.length ? `
+        <div class="bench">
+          <span class="bench-title">Yedekler:</span>
+          ${bench.map(p => {
+            const isSrc = swapSourceId === p.id;
+            const isTarget = swapSrc && swapSrc.team === col.id && !isSrc;
+            return `<button type="button" class="bench-chip${isSrc ? ' swap-src' : ''}${isTarget ? ' swap-target' : ''}" draggable="true" data-player="${p.id}" data-pos="YDK">${esc(p.name)}</button>`;
+          }).join('')}
+        </div>` : '';
+
+      return `
+        <section class="col">
+          ${head}
+          <div class="pitch-wrap">
+            <div class="pitch" data-team="${col.id}">
+              <div class="pitch-lines"></div>
+              <div class="box-top"></div>
+              <div class="box-bot"></div>
+              ${nodes || empty}
+            </div>
+            ${benchHtml}
           </div>
-        </div>`).join('');
-      const empty = !loaded ? '<div class="dropzone">Yükleniyor...</div>'
-        : col.id === 'none' ? '<div class="dropzone">Oyuncu ekleyin</div>' : '<div class="dropzone">Oyuncu sürükleyin veya gönderin</div>';
-      return `<section class="col">${head}<div class="list" data-team="${col.id}">${cards || empty}</div></section>`;
+        </section>`;
     }).join('');
   }
 
-  // Add player
+  // Oyuncu ekleme
   $('nameInput').addEventListener('input', () => { $('addBtn').disabled = !$('nameInput').value.trim(); });
   $('addForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -337,8 +653,28 @@
     $('nameInput').focus();
   });
 
-  // Buttons
+  // Tıklamalar (Liste butonları + Saha oyuncuları)
   $('board').addEventListener('click', e => {
+    const pBtn = e.target.closest('[data-player]');
+    if (pBtn) {
+      const id = pBtn.dataset.player;
+      if (swapSourceId) {
+        const src = state.players.find(x => x.id === swapSourceId);
+        const dst = state.players.find(x => x.id === id);
+        if (id === swapSourceId) {
+          swapSourceId = null; render();
+        } else if (src && dst && src.team === dst.team) {
+          swapPlayers(swapSourceId, id);
+        } else {
+          swapSourceId = null; render();
+          openPlayerMenu(id, pBtn.dataset.pos);
+        }
+        return;
+      }
+      openPlayerMenu(id, pBtn.dataset.pos);
+      return;
+    }
+
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.move) move(b.dataset.id, b.dataset.move);
@@ -348,32 +684,78 @@
     }
   });
 
-  // Drag & drop (desktop)
+  // Yer değiştirme iptal
+  $('cancelSwap').addEventListener('click', () => { swapSourceId = null; render(); });
+
+  // Oyuncu işlem menüsü butonları
+  const pDlg = $('playerDlg');
+  $('pmSwap').addEventListener('click', () => {
+    swapSourceId = activePlayerId;
+    pDlg.close();
+    render();
+  });
+  $('pmOther').addEventListener('click', () => {
+    const target = $('pmOther').dataset.target;
+    pDlg.close();
+    move(activePlayerId, target);
+  });
+  $('pmRemove').addEventListener('click', () => {
+    pDlg.close();
+    move(activePlayerId, 'none');
+  });
+  $('pmDel').addEventListener('click', () => {
+    pDlg.close();
+    remove(activePlayerId);
+  });
+  $('pmClose').addEventListener('click', () => pDlg.close());
+
+  // Sürükle & Bırak (Masaüstü: hem takım değiştirme hem saha içi yer değiştirme)
   let dragId = null;
   $('board').addEventListener('dragstart', e => {
-    const c = e.target.closest('.card'); if (!c) return;
-    dragId = c.dataset.id; c.classList.add('dragging');
+    const el = e.target.closest('.card, [data-player]');
+    if (!el) return;
+    dragId = el.dataset.id || el.dataset.player;
+    el.classList.add('dragging');
     e.dataTransfer.effectAllowed = 'move';
     try { e.dataTransfer.setData('text/plain', dragId); } catch (err) {}
   });
   $('board').addEventListener('dragend', e => {
-    const c = e.target.closest('.card'); if (c) c.classList.remove('dragging');
-    document.querySelectorAll('.list.over').forEach(l => l.classList.remove('over'));
+    const el = e.target.closest('.card, [data-player]');
+    if (el) el.classList.remove('dragging');
+    document.querySelectorAll('.over').forEach(x => x.classList.remove('over'));
+    dragId = null;
   });
   $('board').addEventListener('dragover', e => {
-    const l = e.target.closest('.list'); if (!l || !dragId) return;
+    const zone = e.target.closest('.list, .pitch');
+    if (!zone || !dragId) return;
     e.preventDefault();
-    document.querySelectorAll('.list.over').forEach(x => x !== l && x.classList.remove('over'));
-    l.classList.add('over');
+    document.querySelectorAll('.over').forEach(x => x !== zone && x.classList.remove('over'));
+    zone.classList.add('over');
   });
   $('board').addEventListener('drop', e => {
-    const l = e.target.closest('.list'); if (!l || !dragId) return;
+    if (!dragId) return;
     e.preventDefault();
     const id = dragId; dragId = null;
-    move(id, l.dataset.team);
+    document.querySelectorAll('.over').forEach(x => x.classList.remove('over'));
+
+    // Başka bir oyuncunun üstüne bırakıldıysa yer değiştir
+    const targetPlayer = e.target.closest('[data-player]');
+    if (targetPlayer) {
+      const targetId = targetPlayer.dataset.player;
+      const p1 = state.players.find(x => x.id === id);
+      const p2 = state.players.find(x => x.id === targetId);
+      if (p1 && p2 && p1.team === p2.team && p1.id !== p2.id) {
+        swapPlayers(p1.id, p2.id);
+        return;
+      }
+    }
+
+    // Bir takıma / listeye bırakıldıysa taşı
+    const zone = e.target.closest('.list, .pitch');
+    if (zone && zone.dataset.team) move(id, zone.dataset.team);
   });
 
-  // Edit dialog
+  // Maç bilgileri düzenleme
   const dlg = $('editDlg');
   $('editBtn').addEventListener('click', () => {
     $('fStart').value = state.start; $('fEnd').value = state.end;
@@ -385,11 +767,11 @@
     api({ action: 'settings', start: $('fStart').value, end: $('fEnd').value, loc: $('fLoc').value.trim(), max: $('fMax').value });
   });
 
-  // Başkalarının değişikliklerini görmek için düzenli yenile
+  // Otomatik yenileme
   render();
   api();
   setInterval(() => {
-    if (document.hidden || busy || dragId || (dlg.open)) return;
+    if (document.hidden || busy || dragId || dlg.open || pDlg.open) return;
     api();
   }, 3000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) api(); });
